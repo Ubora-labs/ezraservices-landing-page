@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/q/:code",
+      "destination": "/api/q?code=:code"
+    },
+    {
       "source": "/provider/:id",
       "destination": "/provider.html"
     },

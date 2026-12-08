@@ -311,8 +311,10 @@
 
       const p = data[0];
       const name = p.business_name || 'Prestataire Ezra';
-      // Only providers whose ID card (CNI) was checked get the badge
-      if (p.cni_verified === true) document.getElementById('verified-badge').hidden = false;
+      // Badge hidden for now: only a handful of real providers have a checked ID card.
+      // Set SHOW_VERIFIED_BADGE to true once ID checks are systematic.
+      const SHOW_VERIFIED_BADGE = false;
+      if (SHOW_VERIFIED_BADGE && p.cni_verified === true) document.getElementById('verified-badge').hidden = false;
       const location = [p.location_neighborhood, p.location].filter(Boolean).join(', ');
 
       document.title = `${name} | Ezra`;

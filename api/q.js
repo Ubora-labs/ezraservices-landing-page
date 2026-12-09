@@ -1,5 +1,5 @@
-// Flyer, QR and ad links: /q/<code> logs the click in link_clicks, then sends the visitor to /app,
-// which vercel.json redirects to the right store by device. Never blocks the redirect on a logging failure.
+// Flyer, QR and ad links: /q/<code> logs the click in link_clicks, then sends the visitor to the store
+// (Android: Play with an install referrer; others: /app, which vercel.json redirects by device). Never blocks the redirect on a logging failure.
 // Facebook, Instagram and Messenger in-app browsers show a blank page when a redirect lands on the App Store
 // (iOS only opens an app after a tap), so those visitors get a page with a store button instead.
 const SUPABASE_URL = 'https://zouyaaeincpprkdkofgf.supabase.co';
@@ -14,11 +14,17 @@ const IN_APP_RE = /FBAN|FBAV|FB_IAB|FB4A|Instagram|Messenger/i;
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ezraworking';
 const APPLE_URL = 'https://apps.apple.com/app/id6755406129';
 
-function storePage(res, ua) {
+// Google Play passes the referrer value to the installed app and shows installs per campaign in Play Console
+// (User acquisition). The code is already restricted to [a-z0-9-] by CODE_RE.
+function playUrl(code) {
+  return `${PLAY_URL}&referrer=${encodeURIComponent(`utm_source=ezra_q&utm_medium=link&utm_campaign=${code}`)}`;
+}
+
+function storePage(res, ua, code) {
   const android = /Android/i.test(ua);
   const ios = /iPhone|iPad|iPod/i.test(ua);
   const buttons = [];
-  if (!ios) buttons.push(`<a class="btn" href="${PLAY_URL}">Télécharger sur Google Play</a>`);
+  if (!ios) buttons.push(`<a class="btn" href="${playUrl(code).replace(/&/g, '&amp;')}">Télécharger sur Google Play</a>`);
   if (!android) buttons.push(`<a class="btn" href="${APPLE_URL}">Télécharger sur l'App Store</a>`);
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -72,6 +78,8 @@ module.exports = async (req, res) => {
       clearTimeout(timer);
     }
   }
-  if (req.method !== 'HEAD' && IN_APP_RE.test(ua) && !BOT_RE.test(ua)) return storePage(res, ua);
+  if (req.method !== 'HEAD' && IN_APP_RE.test(ua) && !BOT_RE.test(ua)) return storePage(res, ua, code);
+  // Android goes straight to Play so the install carries the campaign; iPhone and the rest keep using /app.
+  if (/Android/i.test(ua)) return redirect(res, playUrl(code));
   return redirect(res, '/app');
 };
